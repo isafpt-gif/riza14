@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Be My Valentine 💖</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  height: 100vh;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #ff5f6d, #ffc371);
+  background-size: 400% 400%;
+  animation: bg 12s ease infinite;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  color: white;
+}
+@keyframes bg {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.card {
+  width: 320px;
+  background: rgba(0,0,0,0.25);
+  padding: 35px;
+  border-radius: 20px;
+  text-align: center;
+  position: relative;
+  z-index: 5;
+}
+
+.name.typing {
+  font-size: 34px;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  border-right: 3px solid white;
+  width: 0;
+  margin-bottom: 10px;
+  animation: typing 2.5s steps(10) forwards, blink 0.7s infinite;
+}
+@keyframes typing { to { width: 200px; } }
+@keyframes blink { 50% { border-color: transparent; } }
+
+.name.static { font-size: 36px; font-weight: bold; margin-bottom: 10px; }
+.question { margin: 20px 0; font-size: 20px; }
+.buttons { position: relative; height: 60px; width: 100%; }
+button {
+  padding: 10px 24px;
+  border-radius: 25px;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+}
+#yes { background: #00ffb3; }
+#no { background: #ff4d4d; position: absolute; top: 0; right: 0; }
+
+#fireworks { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+#success { display: none; text-align: center; z-index: 5; }
+#musicContainer { display:none; }
+</style>
+</head>
+<body>
+
+<canvas id="fireworks"></canvas>
+
+<div class="card" id="card">
+  <div class="name typing">Riza 💖</div>
+  <div class="question">Will you be my Valentine?</div>
+  <div class="buttons" id="btnArea">
+    <button id="yes">Yes 😍</button>
+    <button id="no">No 🙈</button>
+  </div>
+</div>
+
+<div id="success">
+  <div class="name static">Riza 💕</div>
+  <p style="font-size:20px;">You just made my heart the happiest ❤️</p>
+  <p>With Love, Isaf 💌</p>
+</div>
+
+<div id="musicContainer"></div>
+
+<script>
+/* ===== CANVAS SETUP ===== */
+const canvas = document.getElementById("fireworks");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+window.addEventListener("resize", ()=>{
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+
+/* ===== PARTICLE ARRAYS ===== */
+let hearts = [];
+let fireworks = [];
+let maxHearts = 100;
+let maxFireworks = 200;
+
+/* ===== NO BUTTON LOGIC ===== */
+const noBtn = document.getElementById("no");
+
+function moveNoButton() {
+  const padding = 10;
+  const btnWidth = noBtn.offsetWidth;
+  const btnHeight = noBtn.offsetHeight;
+  const maxX = window.innerWidth - btnWidth - padding;
+  const maxY = window.innerHeight - btnHeight - padding;
+
+  const rect = noBtn.getBoundingClientRect();
+  let newX, newY, tries = 0;
+
+  do {
+    newX = Math.random() * maxX;
+    newY = Math.random() * maxY;
+
+    const dx = newX - rect.left;
+    const dy = newY - rect.top;
+    var distance = Math.sqrt(dx*dx + dy*dy);
+    tries++;
+  } while (distance < 100 && tries < 50);
+
+  noBtn.style.left = newX + "px";
+  noBtn.style.top = newY + "px";
+}
+
+// Only jump if mouse is near
+document.addEventListener("mousemove", (e)=>{
+  const rect = noBtn.getBoundingClientRect();
+  const dx = e.clientX - (rect.left + rect.width/2);
+  const dy = e.clientY - (rect.top + rect.height/2);
+  const distance = Math.sqrt(dx*dx + dy*dy);
+  if(distance < 80){ moveNoButton(); }
+});
+
+// Support touch
+document.addEventListener("touchstart", moveNoButton);
+
+/* ===== CREATE HEARTS ===== */
+function createHeart(normal=true){
+  if(hearts.length < maxHearts){
+    hearts.push({
+      x: Math.random()*canvas.width,
+      y: -10,
+      vx: (Math.random()-0.5)*1.5,
+      vy: normal ? 2 + Math.random()*2 : 3 + Math.random()*2,
+      size: 10 + Math.random()*10
+    });
+  }
+}
+
+/* ===== CREATE FIREWORK ===== */
+function createFirework(){
+  const x = Math.random()*canvas.width;
+  const y = Math.random()*canvas.height/2;
+  const color = `hsl(${Math.random()*360},100%,60%)`;
+  for(let i=0;i<80;i++){
+    if(fireworks.length < maxFireworks){
+      fireworks.push({
+        x: x,
+        y: y,
+        vx: (Math.random()-0.5)*6,
+        vy: (Math.random()-0.5)*6,
+        alpha: 1,
+        size: 2 + Math.random()*2,
+        color: color
+      });
+    }
+  }
+}
+
+/* ===== ANIMATION LOOP ===== */
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // hearts
+  hearts.forEach((p,i)=>{
+    p.x += p.vx;
+    p.y += p.vy;
+    if(p.y > canvas.height) p.y = -20, p.x = Math.random()*canvas.width;
+
+    ctx.font = p.size + "px Arial";
+    ctx.fillText("❤️",p.x,p.y);
+  });
+
+  // fireworks
+  fireworks.forEach((p,i)=>{
+    p.x += p.vx;
+    p.y += p.vy;
+    p.alpha -= 0.02;
+    if(p.alpha <= 0) fireworks.splice(i,1);
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+
+  requestAnimationFrame(animate);
+}
+animate();
+
+/* ===== INITIAL HEARTS LOOP ===== */
+setInterval(()=>createHeart(true),150);
+
+/* ===== YES CLICK ===== */
+document.getElementById("yes").addEventListener("click", ()=>{
+  document.getElementById("card").style.display = "none";
+  document.getElementById("success").style.display = "block";
+
+  // YouTube music
+  const musicContainer = document.getElementById("musicContainer");
+  musicContainer.innerHTML = `<iframe width="0" height="0" src="https://www.youtube.com/embed/cNGjD0VG4R8?autoplay=1&controls=0&loop=1&playlist=cNGjD0VG4R8" frameborder="0" allow="autoplay; encrypted-media"></iframe>`;
+  musicContainer.style.display = "block";
+
+  // faster hearts after YES
+  setInterval(()=>createHeart(false),100);
+
+  // fireworks + confetti loop
+  setInterval(createFirework,400);
+});
+</script>
+</body>
+</html>
